@@ -353,6 +353,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 
 .mobile-controls { display: none; }
 .mobile-nav { display: none; }
+.btn-lock-mobile { display: none; }
+* { -webkit-tap-highlight-color: transparent; }
+button, a, input, select { touch-action: manipulation; }
 
 /* ---------------- DASHBOARD ---------------- */
 .view-pane {
@@ -739,7 +742,10 @@ tfoot td { border-top: 1px solid var(--border-strong); border-bottom: none; font
 @media (max-width: 780px) {
   .app-layout { grid-template-columns: minmax(0, 1fr); }
   .sidebar { display: none; }
-  .main-content { padding: 16px 12px 88px; gap: 16px; width: 100%; max-width: 100vw; }
+  .btn-lock-mobile { display: inline-flex; padding: 0 10px; }
+  .pin-overlay { padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); }
+  .main-content { padding: calc(16px + env(safe-area-inset-top)) 12px calc(92px + env(safe-area-inset-bottom)); gap: 16px; width: 100%; max-width: 100vw; }
+  .search-box input, select { font-size: 16px; }
   .page-header h1 { font-size: 20px; }
   .panel { padding: 16px; border-radius: 12px; }
 
@@ -821,7 +827,9 @@ tfoot td { border-top: 1px solid var(--border-strong); border-bottom: none; font
     bottom: 0;
     left: 0;
     right: 0;
-    background-color: var(--surface);
+    background-color: rgba(20, 22, 26, 0.86);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
     border-top: 1px solid var(--border);
     padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
     z-index: 50;

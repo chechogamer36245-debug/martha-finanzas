@@ -584,10 +584,13 @@
       renderTimeline();
     });
 
-    els.btnLock.addEventListener("click", () => {
+    const lockApp = () => {
       sessionStorage.removeItem("mf_pin_ok");
       location.reload();
-    });
+    };
+    els.btnLock.addEventListener("click", lockApp);
+    const btnLockMobile = document.getElementById("btnLockMobile");
+    if (btnLockMobile) btnLockMobile.addEventListener("click", lockApp);
 
     els.btnExportCsv.addEventListener("click", () => {
       const rows = getSortedMovs(true);
