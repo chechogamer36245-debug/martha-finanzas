@@ -1,4 +1,4 @@
-const CACHE_NAME = 'martha-finanzas-pin-v20261209170517';
+const CACHE_NAME = 'martha-finanzas-pin-v20261209170647';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './datos_cifrados.js', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
@@ -15,6 +15,6 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   e.respondWith(
-    fetch(e.request).catch(() => caches.match(e.request))
+    fetch(e.request, { cache: 'no-store' }).catch(() => caches.match(e.request))
   );
 });
