@@ -90,6 +90,13 @@
           </svg>
           <span>Gastos por fecha</span>
         </button>
+        <button type="button" class="nav-item" data-view="ingresos">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="1" x2="12" y2="23"></line>
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+          </svg>
+          <span>Ingresos</span>
+        </button>
         <button type="button" class="nav-item" data-view="anual">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
@@ -125,7 +132,7 @@
       <header class="page-header">
         <div>
           <h1 id="pageTitle">Diciembre 2026</h1>
-          <p class="page-sub" id="pageSub">Resumen de gastos personales sincronizado por Telegram</p>
+          <p class="page-sub" id="pageSub">Resumen de gastos e ingresos sincronizado por Telegram</p>
         </div>
         <div class="header-actions">
           <button type="button" class="btn-secondary btn-lock-mobile" id="btnLockMobile" aria-label="Bloquear">
@@ -212,16 +219,16 @@
                 <circle cx="11" cy="11" r="8"></circle>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
               </svg>
-              <input type="search" id="searchInput" placeholder="Buscar" aria-label="Buscar gasto" />
+              <input type="search" id="searchInput" placeholder="Buscar gasto" aria-label="Buscar gasto" />
             </div>
             <select id="filterCat" aria-label="Categoría">
               <option value="ALL">Categoría: todas</option>
-              <option value="FOOD">Comida</option>
+              <option value="MERCADO">Mercado</option>
+              <option value="SERVICIOS">Servicios</option>
+              <option value="COMIDA">Comida</option>
               <option value="COMPRAS">Compras</option>
-              <option value="CASA">Casa</option>
-              <option value="FIJOS">Fijos</option>
-              <option value="TRANSPORTE">Transporte</option>
-              <option value="OTROS">Otros</option>
+              <option value="TRANSPORTES">Transportes</option>
+              <option value="SALUD">Salud</option>
             </select>
             <select id="filterMet" aria-label="Método de pago">
               <option value="ALL">Método: todos</option>
@@ -244,7 +251,33 @@
         </section>
       </div>
 
-      <!-- VIEW 3: RESUMEN 2026 -->
+      <!-- VIEW 3: INGRESOS -->
+      <div class="view-pane hidden" id="view-ingresos">
+        <section class="panel">
+          <div class="toolbar">
+            <div class="search-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="search" id="searchIncomeInput" placeholder="Buscar ingreso" aria-label="Buscar ingreso" />
+            </div>
+            <select id="filterIncomeMet" aria-label="Método de ingreso">
+              <option value="ALL">Método: todos</option>
+              <option value="Bancolombia">Bancolombia</option>
+              <option value="Efectivo">Efectivo</option>
+              <option value="Nequi">Nequi</option>
+              <option value="Nu">Nu</option>
+              <option value="Transferencia">Transferencia</option>
+            </select>
+          </div>
+
+          <div class="summary-strip" id="incomeSummary"></div>
+          <div class="timeline-feed" id="incomeFeed"></div>
+        </section>
+      </div>
+
+      <!-- VIEW 4: RESUMEN 2026 -->
       <div class="view-pane hidden" id="view-anual">
         <section class="panel">
           <div class="panel-head">
@@ -258,13 +291,15 @@
               <thead>
                 <tr>
                   <th>Mes</th>
+                  <th class="num">Mercado</th>
+                  <th class="num">Servicios</th>
                   <th class="num">Comida</th>
                   <th class="num">Compras</th>
-                  <th class="num">Casa</th>
-                  <th class="num">Transporte</th>
-                  <th class="num">Fijos</th>
-                  <th class="num">Otros</th>
-                  <th class="num">Total</th>
+                  <th class="num">Transportes</th>
+                  <th class="num">Salud</th>
+                  <th class="num">Gastos</th>
+                  <th class="num">Ingresos</th>
+                  <th class="num">Balance</th>
                 </tr>
               </thead>
               <tbody id="annualBody"></tbody>
@@ -296,6 +331,13 @@
           <line x1="3" y1="18" x2="3.01" y2="18"></line>
         </svg>
         <span>Gastos</span>
+      </button>
+      <button type="button" class="m-nav-btn" data-view="ingresos">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="1" x2="12" y2="23"></line>
+          <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+        </svg>
+        <span>Ingresos</span>
       </button>
       <button type="button" class="m-nav-btn" data-view="anual">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">

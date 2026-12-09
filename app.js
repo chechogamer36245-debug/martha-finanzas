@@ -112,27 +112,29 @@
 
     const fmtShort = (n) => {
       n = Number(n) || 0;
-      if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
-      if (n >= 1000) return Math.round(n / 1000) + "k";
-      return String(Math.round(n));
+      const sign = n < 0 ? "-" : "";
+      n = Math.abs(n);
+      if (n >= 1000000) return sign + (n / 1000000).toFixed(1) + "M";
+      if (n >= 1000) return sign + Math.round(n / 1000) + "k";
+      return sign + String(Math.round(n));
     };
 
     const CAT_COLORS = {
+      MERCADO: "#10b981",
+      SERVICIOS: "#a78bfa",
+      COMIDA: "#f59e0b",
       COMPRAS: "#60a5fa",
-      FOOD: "#10b981",
-      CASA: "#e5a93b",
-      FIJOS: "#a78bfa",
-      TRANSPORTE: "#e06c75",
-      OTROS: "#38bdf8"
+      TRANSPORTES: "#e06c75",
+      SALUD: "#38bdf8"
     };
 
     const CAT_LABELS = {
+      MERCADO: "Mercado",
+      SERVICIOS: "Servicios",
+      COMIDA: "Comida",
       COMPRAS: "Compras",
-      FOOD: "Comida",
-      CASA: "Casa",
-      FIJOS: "Fijos",
-      TRANSPORTE: "Transporte",
-      OTROS: "Otros"
+      TRANSPORTES: "Transportes",
+      SALUD: "Salud"
     };
 
     const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -160,7 +162,9 @@
       search: "",
       cat: "ALL",
       met: "ALL",
-      sortAsc: false
+      sortAsc: false,
+      incomeSearch: "",
+      incomeMet: "ALL"
     };
 
     const els = {
@@ -186,6 +190,10 @@
       sortDateLabel: document.getElementById("sortDateLabel"),
       timelineSummary: document.getElementById("timelineSummary"),
       timelineFeed: document.getElementById("timelineFeed"),
+      searchIncomeInput: document.getElementById("searchIncomeInput"),
+      filterIncomeMet: document.getElementById("filterIncomeMet"),
+      incomeSummary: document.getElementById("incomeSummary"),
+      incomeFeed: document.getElementById("incomeFeed"),
       annualBody: document.getElementById("annualBody"),
       annualFoot: document.getElementById("annualFoot")
     };
@@ -193,42 +201,47 @@
     els.syncStamp.textContent = data.ultima_actualizacion || "Actualizado";
 
     const getMonthTotal = (m) => Number(m.total_personal) || 0;
+    const getMonthIncome = (m) => Number(m.ingresos) || 0;
 
     function getPeriodTotals() {
       const meses = data.resumen_anual_2026 || [];
       if (state.period === "Anual") {
-        const agg = { comida: 0, compras: 0, casa: 0, transporte: 0, fijos: 0, otros: 0, total: 0 };
+        const agg = { mercado: 0, servicios: 0, comida: 0, compras: 0, transportes: 0, salud: 0, total: 0, ingresos: 0 };
         meses.forEach((m) => {
+          agg.mercado += m.mercado || 0;
+          agg.servicios += m.servicios || 0;
           agg.comida += m.comida || 0;
           agg.compras += m.compras || 0;
-          agg.casa += m.casa || 0;
-          agg.transporte += m.transporte || 0;
-          agg.fijos += m.fijos || 0;
-          agg.otros += m.otros || 0;
+          agg.transportes += m.transportes || 0;
+          agg.salud += m.salud || 0;
           agg.total += getMonthTotal(m);
+          agg.ingresos += getMonthIncome(m);
         });
         return agg;
       }
-      const found = meses.find((m) => m.mes === state.period) || { comida: 0, compras: 0, casa: 0, transporte: 0, fijos: 0, otros: 0, total_personal: 0 };
+      const found = meses.find((m) => m.mes === state.period) || { mercado: 0, servicios: 0, comida: 0, compras: 0, transportes: 0, salud: 0, total_personal: 0, ingresos: 0 };
       return {
+        mercado: found.mercado || 0,
+        servicios: found.servicios || 0,
         comida: found.comida || 0,
         compras: found.compras || 0,
-        casa: found.casa || 0,
-        transporte: found.transporte || 0,
-        fijos: found.fijos || 0,
-        otros: found.otros || 0,
-        total: getMonthTotal(found)
+        transportes: found.transportes || 0,
+        salud: found.salud || 0,
+        total: getMonthTotal(found),
+        ingresos: getMonthIncome(found)
       };
     }
 
-    function getSortedMovs(applyFilters) {
+    function getSortedList(rawList, applyFilters, isIncome) {
       const mesRank = { Diciembre: 12, Noviembre: 11, Octubre: 10, Septiembre: 9, Agosto: 8, Julio: 7, Junio: 6, Mayo: 5, Abril: 4, Marzo: 3, Febrero: 2, Enero: 1 };
-      let list = (data.movimientos || []).filter((m) => state.period === "Anual" || m.mes === state.period);
+      let list = (rawList || []).filter((m) => state.period === "Anual" || m.mes === state.period);
       if (applyFilters) {
         list = list.filter((m) => {
-          if (state.cat !== "ALL" && m.categoria !== state.cat) return false;
-          if (state.met !== "ALL" && m.metodo !== state.met) return false;
-          if (state.search && !m.descripcion.toLowerCase().includes(state.search.toLowerCase())) return false;
+          if (!isIncome && state.cat !== "ALL" && m.categoria !== state.cat) return false;
+          const metFilter = isIncome ? state.incomeMet : state.met;
+          const searchStr = isIncome ? state.incomeSearch : state.search;
+          if (metFilter !== "ALL" && m.metodo !== metFilter) return false;
+          if (searchStr && !(m.descripcion || "").toLowerCase().includes(searchStr.toLowerCase())) return false;
           return true;
         });
       }
@@ -236,7 +249,7 @@
         const da = a.fecha || "";
         const db = b.fecha || "";
         if (da && db) {
-          return state.sortAsc ? da.localeCompare(db) : db.localeCompare(da);
+          return (!isIncome && state.sortAsc) ? da.localeCompare(db) : db.localeCompare(da);
         }
         if (da && !db) return -1;
         if (!da && db) return 1;
@@ -244,16 +257,21 @@
       });
     }
 
+    const getSortedMovs = (applyFilters) => getSortedList(data.movimientos, applyFilters, false);
+    const getSortedIncomes = (applyFilters) => getSortedList(data.ingresos, applyFilters, true);
+
     function updateHeader() {
       const titles = {
         dashboard: state.period === "Anual" ? "Resumen 2026" : `${state.period} 2026`,
         compras: `Gastos por fecha · ${state.period === "Anual" ? "2026" : state.period}`,
+        ingresos: `Ingresos · ${state.period === "Anual" ? "2026" : state.period}`,
         anual: "Resumen anual 2026"
       };
       const subs = {
         dashboard: `Sincronizado (${data.ultima_actualizacion})`,
         compras: "Listado cronológico agrupado por día con subtotal diario",
-        anual: "Comparativo de enero a diciembre por categoría"
+        ingresos: "Registro de entradas e ingresos personales",
+        anual: "Comparativo de enero a diciembre por categoría e ingresos"
       };
       els.pageTitle.textContent = titles[state.view];
       els.pageSub.textContent = subs[state.view];
@@ -262,55 +280,42 @@
     function renderKPIs() {
       const meses = data.resumen_anual_2026 || [];
       const cur = getPeriodTotals();
-      const closed = meses.filter((m) => m.total_personal > 0 && m.mes !== "Diciembre");
-      const avg = closed.length ? closed.reduce((a, b) => a + getMonthTotal(b), 0) / closed.length : 0;
+      const balance = cur.ingresos - cur.total;
 
       const cats = [
-        ["Compras", cur.compras],
+        ["Mercado", cur.mercado],
+        ["Servicios", cur.servicios],
         ["Comida", cur.comida],
-        ["Casa", cur.casa],
-        ["Fijos", cur.fijos],
-        ["Transporte", cur.transporte],
-        ["Otros", cur.otros]
+        ["Compras", cur.compras],
+        ["Transportes", cur.transportes],
+        ["Salud", cur.salud]
       ].sort((a, b) => b[1] - a[1]);
       const top = cats[0] && cats[0][1] > 0 ? cats[0] : ["Sin datos", 0];
 
-      const nov = meses.find((m) => m.mes === "Noviembre");
-      const oct = meses.find((m) => m.mes === "Octubre");
-      let compText = "Enero a diciembre";
-      let compClass = "";
-      if (state.period === "Noviembre" && oct && nov && oct.total_personal > 0) {
-        const diff = nov.total_personal - oct.total_personal;
-        const pct = Math.round((diff / oct.total_personal) * 100);
-        compText = `${diff <= 0 ? "" : "+"}${pct}% vs octubre`;
-        compClass = diff <= 0 ? "good" : "warn";
-      } else if (state.period === "Diciembre" && nov && nov.total_personal > 0) {
-        compText = `Noviembre cerró en ${fmtCOP(nov.total_personal)}`;
-      }
-
       const movCount = getSortedMovs(false).length;
-      const total2026 = meses.reduce((a, b) => a + getMonthTotal(b), 0);
+      const incCount = getSortedIncomes(false).length;
+      const balanceClass = balance >= 0 ? "good" : "warn";
 
       els.kpiGrid.innerHTML = `
         <div class="kpi-card">
-          <div class="kpi-label">Gasto del período</div>
+          <div class="kpi-label">Gastos del período</div>
           <div class="kpi-value">${fmtCOP(cur.total)}</div>
-          <div class="kpi-sub ${compClass}">${compText}</div>
+          <div class="kpi-sub">${movCount} ${movCount === 1 ? "gasto" : "gastos"}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Promedio mensual</div>
-          <div class="kpi-value">${fmtCOP(avg)}</div>
-          <div class="kpi-sub">Base: ${closed.length} meses cerrados</div>
+          <div class="kpi-label">Ingresos del período</div>
+          <div class="kpi-value">${fmtCOP(cur.ingresos)}</div>
+          <div class="kpi-sub">${incCount} ${incCount === 1 ? "ingreso" : "ingresos"}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Balance neto</div>
+          <div class="kpi-value">${fmtCOP(balance)}</div>
+          <div class="kpi-sub ${balanceClass}">${balance >= 0 ? "Saldo a favor" : "Gastos superan ingresos"}</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Mayor categoría</div>
           <div class="kpi-value">${top[0]}</div>
           <div class="kpi-sub">${fmtCOP(top[1])} · ${cur.total ? Math.round((top[1] / cur.total) * 100) : 0}%</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">${state.period === "Anual" ? "Total 2026" : "Gastos registrados"}</div>
-          <div class="kpi-value">${state.period === "Anual" ? fmtCOP(total2026) : movCount}</div>
-          <div class="kpi-sub">${state.period === "Anual" ? "Gastos personales" : `Acumulado 2026: ${fmtShort(total2026)}`}</div>
         </div>
       `;
     }
@@ -319,7 +324,7 @@
       const meses = data.resumen_anual_2026 || [];
       const maxVal = Math.max(...meses.map((m) => getMonthTotal(m)), 1);
       const peakMonth = meses.reduce((best, m) => (getMonthTotal(m) > getMonthTotal(best) ? m : best), meses[0]);
-      els.chartModeLabel.textContent = "Gastos personales";
+      els.chartModeLabel.textContent = "Gastos mensuales";
       els.chartPeakLabel.textContent = peakMonth && getMonthTotal(peakMonth) > 0 ? `Pico: ${peakMonth.mes} (${fmtShort(getMonthTotal(peakMonth))})` : "Sin registros aún";
 
       els.monthlyChart.innerHTML = meses
@@ -344,12 +349,12 @@
       const cur = getPeriodTotals();
       els.catPeriodBadge.textContent = state.period === "Anual" ? "Todo 2026" : `${state.period} 2026`;
       const items = [
+        { key: "MERCADO", val: cur.mercado },
+        { key: "SERVICIOS", val: cur.servicios },
+        { key: "COMIDA", val: cur.comida },
         { key: "COMPRAS", val: cur.compras },
-        { key: "FOOD", val: cur.comida },
-        { key: "CASA", val: cur.casa },
-        { key: "FIJOS", val: cur.fijos },
-        { key: "TRANSPORTE", val: cur.transporte },
-        { key: "OTROS", val: cur.otros }
+        { key: "TRANSPORTES", val: cur.transportes },
+        { key: "SALUD", val: cur.salud }
       ];
       items.sort((a, b) => b.val - a.val);
 
@@ -422,16 +427,15 @@
         .join("") || `<p class="panel-meta">Sin gastos en este período</p>`;
     }
 
-    function renderTimeline() {
-      const rows = getSortedMovs(true);
+    function renderGroupedFeed(rows, summaryEl, feedEl, emptyLabel, nounSingular, nounPlural, isIncome) {
       const total = rows.reduce((a, b) => a + (b.valor || 0), 0);
-      els.timelineSummary.innerHTML = `
-        <span>${rows.length} ${rows.length === 1 ? "gasto encontrado" : "gastos encontrados"}</span>
+      summaryEl.innerHTML = `
+        <span>${rows.length} ${rows.length === 1 ? nounSingular : nounPlural}</span>
         <strong>${fmtCOP(total)}</strong>
       `;
 
       if (rows.length === 0) {
-        els.timelineFeed.innerHTML = `<p class="panel-meta">No hay gastos con estos filtros</p>`;
+        feedEl.innerHTML = `<p class="panel-meta">${emptyLabel}</p>`;
         return;
       }
 
@@ -449,7 +453,7 @@
         g.subtotal += m.valor || 0;
       });
 
-      els.timelineFeed.innerHTML = groups
+      feedEl.innerHTML = groups
         .map((g) => `
           <div class="day-group">
             <div class="day-header">
@@ -463,11 +467,12 @@
             <div class="day-items">
               ${g.items
                 .map((m) => {
-                  const color = CAT_COLORS[m.categoria] || "#6b7280";
+                  const color = isIncome ? "#10b981" : (CAT_COLORS[m.categoria] || "#6b7280");
+                  const catLabel = isIncome ? "Ingreso" : (CAT_LABELS[m.categoria] || m.categoria);
                   return `
                     <div class="purchase-row">
                       <span class="p-desc">${m.descripcion}</span>
-                      <span class="p-cat"><span class="cat-dot" style="background:${color}"></span>${CAT_LABELS[m.categoria] || m.categoria}</span>
+                      <span class="p-cat"><span class="cat-dot" style="background:${color}"></span>${catLabel}</span>
                       <span class="p-met">${m.metodo}</span>
                       <span class="p-val">${fmtCOP(m.valor)}</span>
                     </div>
@@ -480,44 +485,76 @@
         .join("");
     }
 
+    function renderTimeline() {
+      renderGroupedFeed(
+        getSortedMovs(true),
+        els.timelineSummary,
+        els.timelineFeed,
+        "No hay gastos con estos filtros",
+        "gasto encontrado",
+        "gastos encontrados",
+        false
+      );
+    }
+
+    function renderIngresos() {
+      renderGroupedFeed(
+        getSortedIncomes(true),
+        els.incomeSummary,
+        els.incomeFeed,
+        "Sin ingresos registrados en este período",
+        "ingreso encontrado",
+        "ingresos encontrados",
+        true
+      );
+    }
+
     function renderAnnualTable() {
       const meses = data.resumen_anual_2026 || [];
-      const sum = { comida: 0, compras: 0, casa: 0, transporte: 0, fijos: 0, otros: 0, total: 0 };
+      const sum = { mercado: 0, servicios: 0, comida: 0, compras: 0, transportes: 0, salud: 0, total: 0, ingresos: 0 };
       els.annualBody.innerHTML = meses
         .map((m) => {
           const t = getMonthTotal(m);
+          const ing = getMonthIncome(m);
+          const bal = ing - t;
+          sum.mercado += m.mercado || 0;
+          sum.servicios += m.servicios || 0;
           sum.comida += m.comida || 0;
           sum.compras += m.compras || 0;
-          sum.casa += m.casa || 0;
-          sum.transporte += m.transporte || 0;
-          sum.fijos += m.fijos || 0;
-          sum.otros += m.otros || 0;
+          sum.transportes += m.transportes || 0;
+          sum.salud += m.salud || 0;
           sum.total += t;
+          sum.ingresos += ing;
           return `
             <tr>
               <td>${m.mes}</td>
+              <td class="num">${fmtCOP(m.mercado)}</td>
+              <td class="num">${fmtCOP(m.servicios)}</td>
               <td class="num">${fmtCOP(m.comida)}</td>
               <td class="num">${fmtCOP(m.compras)}</td>
-              <td class="num">${fmtCOP(m.casa)}</td>
-              <td class="num">${fmtCOP(m.transporte)}</td>
-              <td class="num">${fmtCOP(m.fijos)}</td>
-              <td class="num">${fmtCOP(m.otros)}</td>
+              <td class="num">${fmtCOP(m.transportes)}</td>
+              <td class="num">${fmtCOP(m.salud)}</td>
               <td class="num">${fmtCOP(t)}</td>
+              <td class="num">${fmtCOP(ing)}</td>
+              <td class="num">${fmtCOP(bal)}</td>
             </tr>
           `;
         })
         .join("");
 
+      const sumBal = sum.ingresos - sum.total;
       els.annualFoot.innerHTML = `
         <tr>
           <td>Total 2026</td>
+          <td class="num">${fmtCOP(sum.mercado)}</td>
+          <td class="num">${fmtCOP(sum.servicios)}</td>
           <td class="num">${fmtCOP(sum.comida)}</td>
           <td class="num">${fmtCOP(sum.compras)}</td>
-          <td class="num">${fmtCOP(sum.casa)}</td>
-          <td class="num">${fmtCOP(sum.transporte)}</td>
-          <td class="num">${fmtCOP(sum.fijos)}</td>
-          <td class="num">${fmtCOP(sum.otros)}</td>
+          <td class="num">${fmtCOP(sum.transportes)}</td>
+          <td class="num">${fmtCOP(sum.salud)}</td>
           <td class="num">${fmtCOP(sum.total)}</td>
+          <td class="num">${fmtCOP(sum.ingresos)}</td>
+          <td class="num">${fmtCOP(sumBal)}</td>
         </tr>
       `;
     }
@@ -549,6 +586,7 @@
       renderMethods();
       renderRecentPreview();
       renderTimeline();
+      renderIngresos();
       renderAnnualTable();
     }
 
@@ -584,6 +622,16 @@
       renderTimeline();
     });
 
+    els.searchIncomeInput.addEventListener("input", () => {
+      state.incomeSearch = els.searchIncomeInput.value;
+      renderIngresos();
+    });
+
+    els.filterIncomeMet.addEventListener("change", () => {
+      state.incomeMet = els.filterIncomeMet.value;
+      renderIngresos();
+    });
+
     const lockApp = () => {
       sessionStorage.removeItem("mf_pin_ok");
       location.reload();
@@ -593,11 +641,13 @@
     if (btnLockMobile) btnLockMobile.addEventListener("click", lockApp);
 
     els.btnExportCsv.addEventListener("click", () => {
-      const rows = getSortedMovs(true);
-      const header = ["Mes", "Fecha", "Categoria", "Descripcion", "Metodo", "Valor"];
+      const movs = getSortedMovs(true).map((r) => ({ tipo: "Gasto", ...r }));
+      const incs = getSortedIncomes(true).map((r) => ({ tipo: "Ingreso", categoria: "INGRESO", ...r }));
+      const rows = [...movs, ...incs];
+      const header = ["Tipo", "Mes", "Fecha", "Categoria", "Descripcion", "Metodo", "Valor"];
       const csv = [
         header.join(","),
-        ...rows.map((r) => [r.mes, r.fecha, r.categoria, `"${(r.descripcion || "").replace(/"/g, '""')}"`, r.metodo, r.valor].join(","))
+        ...rows.map((r) => [r.tipo, r.mes, r.fecha, r.categoria, `"${(r.descripcion || "").replace(/"/g, '""')}"`, r.metodo, r.valor].join(","))
       ].join("\n");
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
