@@ -1,4 +1,4 @@
-const CACHE_NAME = 'martha-finanzas-pin-v20261228172554';
+const CACHE_NAME = 'martha-finanzas-pin-v20261229174617';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './datos_cifrados.js', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
