@@ -19,47 +19,8 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- PIN Lock Screen -->
-  <div class="pin-overlay" id="pinOverlay">
-    <div class="pin-card" id="pinCard">
-      <div class="pin-mark">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-        </svg>
-      </div>
-      <h2>Finanzas personales</h2>
-      <p class="pin-sub">Ingresa tu PIN de 4 dígitos</p>
-      <div class="pin-dots" id="pinDots">
-        <span></span><span></span><span></span><span></span>
-      </div>
-      <div class="pin-error" id="pinError"></div>
-      <div class="pin-pad" id="pinPad">
-        <button type="button" data-k="1">1</button>
-        <button type="button" data-k="2">2</button>
-        <button type="button" data-k="3">3</button>
-        <button type="button" data-k="4">4</button>
-        <button type="button" data-k="5">5</button>
-        <button type="button" data-k="6">6</button>
-        <button type="button" data-k="7">7</button>
-        <button type="button" data-k="8">8</button>
-        <button type="button" data-k="9">9</button>
-        <button type="button" class="pin-fn" data-k="clear">Borrar</button>
-        <button type="button" data-k="0">0</button>
-        <button type="button" class="pin-fn" data-k="back" aria-label="Retroceder">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
-            <line x1="18" y1="9" x2="12" y2="15"></line>
-            <line x1="12" y1="9" x2="18" y2="15"></line>
-          </svg>
-        </button>
-      </div>
-      <p class="pin-meta">AES-256 · PBKDF2</p>
-    </div>
-  </div>
-
   <!-- Main App Shell -->
-  <div class="app-layout hidden" id="appShell">
+  <div class="app-layout" id="appShell">
     <aside class="sidebar">
       <div class="sidebar-brand">
         <span class="brand-mark">M</span>
@@ -117,15 +78,6 @@
         </div>
       </div>
 
-      <div class="sidebar-footer">
-        <button type="button" class="btn-quiet" id="btnLock">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-          <span>Bloquear</span>
-        </button>
-      </div>
     </aside>
 
     <main class="main-content">
@@ -135,12 +87,6 @@
           <p class="page-sub" id="pageSub">Resumen de gastos e ingresos sincronizado por Telegram</p>
         </div>
         <div class="header-actions">
-          <button type="button" class="btn-secondary btn-lock-mobile" id="btnLockMobile" aria-label="Bloquear">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-            </svg>
-          </button>
           <button type="button" class="btn-secondary" id="btnExportCsv">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -353,7 +299,7 @@
     </nav>
   </div>
 
-  <script src="datos_cifrados.js?v=20261231194947"></script>
-  <script src="app.js?v=20261231194947"></script>
+  <script src="datos_app.js?v=20270101202838"></script>
+  <script src="app.js?v=20270101202838"></script>
 </body>
 </html>

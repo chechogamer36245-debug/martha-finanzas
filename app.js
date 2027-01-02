@@ -1,110 +1,13 @@
 (() => {
-  const b64ToBytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-
-  async function decryptPayload(enc, pin) {
-    const salt = b64ToBytes(enc.salt);
-    const iv = b64ToBytes(enc.iv);
-    const mac = b64ToBytes(enc.mac);
-    const ct = b64ToBytes(enc.ct);
-
-    const baseKey = await crypto.subtle.importKey(
-      "raw",
-      new TextEncoder().encode(pin),
-      "PBKDF2",
-      false,
-      ["deriveBits"]
-    );
-    const keyBits = await crypto.subtle.deriveBits(
-      { name: "PBKDF2", salt, iterations: enc.iter || 100000, hash: "SHA-256" },
-      baseKey,
-      256
-    );
-
-    const hmacKey = await crypto.subtle.importKey(
-      "raw",
-      keyBits,
-      { name: "HMAC", hash: "SHA-256" },
-      false,
-      ["verify"]
-    );
-    const ivAndCt = new Uint8Array(iv.length + ct.length);
-    ivAndCt.set(iv, 0);
-    ivAndCt.set(ct, iv.length);
-
-    const valid = await crypto.subtle.verify("HMAC", hmacKey, mac, ivAndCt);
-    if (!valid) throw new Error("PIN_INVALID");
-
-    const aesKey = await crypto.subtle.importKey("raw", keyBits, "AES-CBC", false, ["decrypt"]);
-    const plainBuf = await crypto.subtle.decrypt({ name: "AES-CBC", iv }, aesKey, ct);
-    return JSON.parse(new TextDecoder().decode(plainBuf));
-  }
-
-  let enteredPin = "";
-  let busy = false;
-  const pinOverlay = document.getElementById("pinOverlay");
-  const pinCard = document.getElementById("pinCard");
-  const pinDots = document.querySelectorAll("#pinDots span");
-  const pinError = document.getElementById("pinError");
-  const pinPad = document.getElementById("pinPad");
-  const appShell = document.getElementById("appShell");
-
-  const paintDots = () =>
-    pinDots.forEach((d, idx) => d.classList.toggle("filled", idx < enteredPin.length));
-
-  async function tryUnlock(pin) {
-    if (busy) return;
-    busy = true;
-    pinError.textContent = "Verificando";
-    try {
-      const data = await decryptPayload(window.DATOS_MARTHA_CIFRADOS, pin);
-      sessionStorage.setItem("mf_pin_ok", pin);
-      pinOverlay.classList.add("hidden");
-      appShell.classList.remove("hidden");
-      initDashboard(data);
-    } catch {
-      pinError.textContent = "PIN incorrecto";
-      pinCard.classList.remove("shake");
-      void pinCard.offsetWidth;
-      pinCard.classList.add("shake");
-      enteredPin = "";
-      paintDots();
-    } finally {
-      busy = false;
-    }
-  }
-
-  function handleKey(k) {
-    if (busy) return;
-    pinError.textContent = "";
-    if (k === "clear") { enteredPin = ""; paintDots(); return; }
-    if (k === "back") { enteredPin = enteredPin.slice(0, -1); paintDots(); return; }
-    if (/^\d$/.test(k) && enteredPin.length < 4) {
-      enteredPin += k;
-      paintDots();
-      if (enteredPin.length === 4) tryUnlock(enteredPin);
-    }
-  }
-
-  pinPad.addEventListener("click", (e) => {
-    const btn = e.target.closest("button");
-    if (btn && btn.dataset.k) handleKey(btn.dataset.k);
-  });
-
-  window.addEventListener("keydown", (e) => {
-    if (pinOverlay.classList.contains("hidden")) return;
-    if (/^\d$/.test(e.key)) handleKey(e.key);
-    else if (e.key === "Backspace") handleKey("back");
-    else if (e.key === "Escape") handleKey("clear");
-  });
-
-  const savedPin = sessionStorage.getItem("mf_pin_ok");
-  if (savedPin && window.DATOS_MARTHA_CIFRADOS) {
-    tryUnlock(savedPin);
-  }
-
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    if (window.DATOS_MARTHA) {
+      initDashboard(window.DATOS_MARTHA);
+    }
+  });
 
   function initDashboard(data) {
     const fmtCOP = (n) =>
@@ -631,14 +534,6 @@
       state.incomeMet = els.filterIncomeMet.value;
       renderIngresos();
     });
-
-    const lockApp = () => {
-      sessionStorage.removeItem("mf_pin_ok");
-      location.reload();
-    };
-    els.btnLock.addEventListener("click", lockApp);
-    const btnLockMobile = document.getElementById("btnLockMobile");
-    if (btnLockMobile) btnLockMobile.addEventListener("click", lockApp);
 
     els.btnExportCsv.addEventListener("click", () => {
       const movs = getSortedMovs(true).map((r) => ({ tipo: "Gasto", ...r }));

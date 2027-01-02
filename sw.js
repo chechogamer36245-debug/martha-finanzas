@@ -1,5 +1,5 @@
-const CACHE_NAME = 'martha-finanzas-pin-v20261231194947';
-const ASSETS = ['./', './index.html', './styles.css', './app.js', './datos_cifrados.js', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'martha-finanzas-v20270101202838';
+const ASSETS = ['./', './index.html', './styles.css', './app.js', './datos_app.js', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));
